@@ -1,0 +1,60 @@
+function doGet() {
+  return HtmlService.createTemplateFromFile('Index').evaluate()
+    .setTitle('Form CP')
+    .setSandboxMode(HtmlService.SandboxMode.IFRAME);
+}
+
+function getDropdownData() {
+  const ss = SpreadsheetApp.openByUrl("https://docs.google.com/spreadsheets/d/1R4N_iTosgwCqWRDozrz1tfJAtuMur1GSK34-dEGBs_I/edit?usp=sharing");
+  const mapel = ss.getSheetByName("Mapel").getRange(2, 1, ss.getSheetByName("Mapel").getLastRow() - 1, 1).getValues().flat();
+  const no_cp = ss.getSheetByName("No_CP").getRange(2, 1, ss.getSheetByName("No_CP").getLastRow() - 1, 1).getValues().flat();
+  return { mapel, no_cp };
+}
+
+function getDataByMapel(selectedMapel) {
+  const ss = SpreadsheetApp.openByUrl("https://docs.google.com/spreadsheets/d/1R4N_iTosgwCqWRDozrz1tfJAtuMur1GSK34-dEGBs_I/edit?usp=sharing");
+  const sheet = ss.getSheetByName("Inputan");
+  const data = sheet.getDataRange().getValues();
+  return data.filter(row => row[0] === selectedMapel);
+}
+
+function simpanData(mapel, noCP, deskripsi) {
+  const ss = SpreadsheetApp.openByUrl("https://docs.google.com/spreadsheets/d/1R4N_iTosgwCqWRDozrz1tfJAtuMur1GSK34-dEGBs_I/edit?usp=sharing");
+  const sheet = ss.getSheetByName("Inputan");
+  const data = sheet.getDataRange().getValues();
+  
+  // Mencari baris yang sudah ada
+  const existingRowIndex = data.findIndex(row => row[0] === mapel && row[1] === noCP);
+  
+  if (existingRowIndex !== -1) {
+    // Jika data sudah ada, perbarui deskripsinya
+    sheet.getRange(existingRowIndex + 1, 3).setValue(deskripsi);
+    return { success: true, message: "Deskripsi berhasil diperbarui!" };
+  } else {
+    // Jika data belum ada, tambahkan baris baru
+    sheet.appendRow([mapel, noCP, deskripsi]);
+    return { success: true, message: "Data berhasil disimpan!" };
+  }
+}
+
+// Fungsi baru untuk mendapatkan deskripsi
+function getDeskripsiByCp(mapel, noCP) {
+  const ss = SpreadsheetApp.openByUrl("https://docs.google.com/spreadsheets/d/1R4N_iTosgwCqWRDozrz1tfJAtuMur1GSK34-dEGBs_I/edit?usp=sharing");
+  const sheet = ss.getSheetByName("Inputan");
+  const data = sheet.getDataRange().getValues();
+  const foundRow = data.find(row => row[0] === mapel && row[1] === noCP);
+  
+  // Mengembalikan deskripsi jika ditemukan, jika tidak kembalikan string kosong
+  return foundRow ? foundRow[2] : "";
+}
+
+function hapusData(mapel, noCP) {
+  const ss = SpreadsheetApp.openByUrl("https://docs.google.com/spreadsheets/d/1R4N_iTosgwCqWRDozrz1tfJAtuMur1GSK34-dEGBs_I/edit?usp=sharing");
+  const sheet = ss.getSheetByName("Inputan");
+  const data = sheet.getDataRange().getValues();
+  for (let i = data.length - 1; i >= 0; i--) {
+    if (data[i][0] === mapel && data[i][1] === noCP) {
+      sheet.deleteRow(i + 1);
+    }
+  }
+}

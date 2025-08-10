@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background-color: #f9fafc;
+    color: #333;
+    max-width: 800px;
+    margin: auto;
+    padding: 20px;
+  }
+  h2 {
+    text-align: center;
+    color: #2c3e50;
+  }
+  label {
+    font-weight: bold;
+    margin-top: 10px;
+    display: block;
+    margin-bottom: 4px;
+  }
+  select, textarea, button {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    box-sizing: border-box;
+    font-size: 14px;
+  }
+  select:focus, textarea:focus {
+    border-color: #42a5f5;
+    outline: none;
+    box-shadow: 0 0 5px rgba(66, 165, 245, 0.4);
+  }
+  textarea {
+    resize: none;
+    height: 80px;
+  }
+  #charCount {
+    font-size: 12px;
+    text-align: right;
+    color: #888;
+    margin-top: -8px;
+    margin-bottom: 12px;
+  }
+  button {
+    background-color: #42a5f5;
+    color: white;
+    border: none;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  button:hover {
+    background-color: #1e88e5;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-top: 20px;
+    background-color: white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  table th {
+    background-color: #42a5f5;
+    color: white;
+    padding: 10px;
+  }
+  table td {
+    padding: 8px;
+    border-bottom: 1px solid #ddd;
+  }
+  table tr:hover {
+    background-color: #f1f1f1;
+  }
+  .btn-delete {
+    background-color: #e74c3c;
+    color: white;
+    padding: 6px 10px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+  }
+  .btn-delete:hover {
+    background-color: #c0392b;
+  }
+</style>
+</head>
+<body>
+  <h2>📄 Form Input Capaian Pembelajaran</h2>
+
+  <label>Nama Mata Pelajaran:</label>
+  <select id="mapel" onchange="loadFilteredData(); loadDescriptionForEdit();"></select>
+
+  <label>Pilih No. CP:</label>
+  <select id="no_cp" onchange="loadDescriptionForEdit()"></select>
+
+  <label>Deskripsi CP:</label>
+  <textarea id="deskripsi" maxlength="205" placeholder="Tulis deskripsi CP..." onpaste="return false"></textarea>
+  <div id="charCount">0/205</div>
+
+  <button onclick="simpan()">💾 Simpan</button>
+
+  <h3>📋 Data Tersimpan</h3>
+  <table id="tabelData">
+    <thead>
+      <tr>
+        <th>Mapel</th>
+        <th>No. CP</th>
+        <th>Deskripsi</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+<script>
+document.getElementById("deskripsi").addEventListener("input", function() {
+  document.getElementById("charCount").innerText = this.value.length + "/205";
+});
+
+function loadDropdown() {
+  google.script.run.withSuccessHandler(function(data) {
+    const mapelSelect = document.getElementById("mapel");
+    data.mapel.forEach(m => {
+      let opt = document.createElement("option");
+      opt.value = m;
+      opt.textContent = m;
+      mapelSelect.appendChild(opt);
+    });
+
+    const cpSelect = document.getElementById("no_cp");
+    data.no_cp.forEach(c => {
+      let opt = document.createElement("option");
+      opt.value = c;
+      opt.textContent = c;
+      cpSelect.appendChild(opt);
+    });
+
+    if (data.mapel.length > 0) {
+      mapelSelect.value = data.mapel[0];
+      loadFilteredData();
+      // Panggil fungsi loadDescriptionForEdit() setelah dropdown terisi
+      loadDescriptionForEdit();
+    }
+  }).getDropdownData();
+}
+
+function loadFilteredData() {
+  const selectedMapel = document.getElementById("mapel").value;
+  google.script.run.withSuccessHandler(function(rows) {
+    const tbody = document.querySelector("#tabelData tbody");
+    tbody.innerHTML = "";
+    rows.forEach(row => {
+      let tr = document.createElement("tr");
+      tr.innerHTML = `<td>${row[0]}</td><td>${row[1]}</td><td>${row[2]}</td>
+                      <td><button class="btn-delete" onclick="hapus('${row[0]}','${row[1]}')">Hapus</button></td>`;
+      tbody.appendChild(tr);
+    });
+  }).getDataByMapel(selectedMapel);
+}
+
+// Fungsi baru untuk memuat deskripsi ke textarea
+function loadDescriptionForEdit() {
+  const mapel = document.getElementById("mapel").value;
+  const no_cp = document.getElementById("no_cp").value;
+  google.script.run.withSuccessHandler(function(deskripsi) {
+    const deskripsiTextarea = document.getElementById("deskripsi");
+    deskripsiTextarea.value = deskripsi;
+    document.getElementById("charCount").innerText = deskripsi.length + "/205";
+  }).getDeskripsiByCp(mapel, no_cp);
+}
+
+function simpan() {
+  const mapel = document.getElementById("mapel").value;
+  const no_cp = document.getElementById("no_cp").value;
+  const deskripsi = document.getElementById("deskripsi").value;
+
+  if (deskripsi.trim() === "" || deskripsi.length > 205) {
+    alert("Deskripsi wajib diisi dan maksimal 205 karakter!");
+    return;
+  }
+  
+  google.script.run
+    .withSuccessHandler(function(result) {
+      alert(result.message);
+      if (result.success) {
+        // Setelah berhasil, reset textarea dan muat ulang tabel
+        loadFilteredData();
+        loadDescriptionForEdit(); // Memuat deskripsi yang baru disimpan/diperbarui
+      }
+    })
+    .simpanData(mapel, no_cp, deskripsi);
+}
+
+function hapus(mapel, no_cp) {
+  if (confirm("Hapus data ini?")) {
+    google.script.run.withSuccessHandler(function() {
+        loadFilteredData();
+        // Setelah data dihapus, pastikan textarea deskripsi dikosongkan
+        document.getElementById("deskripsi").value = "";
+        document.getElementById("charCount").innerText = "0/205";
+    }).hapusData(mapel, no_cp);
+  }
+}
+
+loadDropdown();
+</script>
+</body>
+</html>
